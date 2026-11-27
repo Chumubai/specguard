@@ -8,6 +8,7 @@
     "start": "next start",
     "worker": "tsx src/worker/main.ts",
     "dev:all": "concurrently -n web,worker -c blue,magenta \"next dev\" \"tsx watch src/worker/main.ts\"",
+    "start:local": "node scripts/launch.mjs",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx scripts/migrate.ts",
     "db:seed": "tsx scripts/seed.ts",

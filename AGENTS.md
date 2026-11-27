@@ -71,6 +71,7 @@ P0 已实现并在本机跑通：`typecheck` / `lint` / `build` 全过、`pnpm t
 ```bash
 pnpm dev            # 只起 web
 pnpm dev:all        # web + worker（演示用这个）
+pnpm start:local    # 一键启动：自检 + 迁移 + 起 dev:all + 开浏览器（等同双击 start.bat）
 pnpm worker         # 只起 worker；--once 处理一轮
 pnpm db:migrate     # better-auth 认证表 + drizzle 业务表
 pnpm db:seed        # 演示账号 demo@specguard.local / demo1234 + 一份已完成审阅

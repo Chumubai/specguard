@@ -18,7 +18,9 @@
 
 ## 打开项目
 
-最短路径（Windows PowerShell，复制粘贴即可）：
+最省事：**双击仓库根目录的 `start.bat`**。它会自动检查 Node/pnpm、缺依赖就装、缺 `.env.local` 就生成、缺数据库就迁移并写入演示数据，等服务就绪后打开浏览器；关掉窗口即停止（会连子进程一起结束，不留端口）。
+
+不想双击，也可以手动执行：
 
 ```powershell
 cd E:\DsWork\SpecGuard
@@ -65,11 +67,13 @@ pnpm db:seed      # 可选：演示账号 + 一份已完成审阅
 
 ### 5. 启动
 
+双击 `start.bat`，或命令行：
+
 ```bash
 pnpm dev:all
 ```
 
-会同时起两个进程：
+两者等价：`start.bat` 只是多做了环境检查和自动打开浏览器。会同时起两个进程：
 
 - **web**：页面与接口，输出 `Ready in ...`
 - **worker**：领取并处理审阅任务，输出 `[worker] started provider=...`
@@ -106,6 +110,7 @@ pnpm dev:all
 | `cp` 不是内部命令 | Windows 没有 `cp` | 用 `copy .env.example .env.local`，或在资源管理器里复制 |
 | 想清空数据重来 | 数据就是单个文件 | 停服务 → 删 `data/app.db*` → 重新 `pnpm db:migrate && pnpm db:seed` |
 | 结果像模板、不像模型 | 没配 key，走的是假 provider | 配 `DEEPSEEK_API_KEY` 后重启 worker |
+| 双击 `start.bat` 窗口一闪就没 | 前置检查没过 | 在终端里执行 `start.bat --check` 看具体报错 |
 
 ## 功能（P0）
 
@@ -187,6 +192,7 @@ tests/                单元 + 集成
 | --- | --- |
 | `pnpm dev` | 只起 web |
 | `pnpm dev:all` | web + worker（推荐） |
+| `pnpm start:local` | 一键启动：自检 + 迁移 + 起 dev:all + 开浏览器（等同双击 `start.bat`） |
 | `pnpm worker` | 只起 worker；`pnpm worker --once` 处理一轮 |
 | `pnpm db:migrate` | 建表（认证表 + 业务表） |
 | `pnpm db:seed` | 演示账号 + 一份已完成审阅 |
