@@ -16,31 +16,96 @@
 
 ![审阅详情](docs/screenshots/review-detail.png)
 
-## 快速开始
+## 打开项目
 
-要求：Node ≥ 20（开发时用 24.13）、pnpm ≥ 10（开发时用 11.22）。**不需要 Docker、不需要数据库服务、不需要云账号。**
+最短路径（Windows PowerShell，复制粘贴即可）：
 
-```bash
+```powershell
+cd E:\DsWork\SpecGuard
 pnpm install
-cp .env.example .env.local     # Windows: copy .env.example .env.local
-
-# 建表（better-auth 的 4 张认证表 + 4 张业务表）
+copy .env.example .env.local
 pnpm db:migrate
-
-# 可选：造一个演示账号和一份已完成审阅
 pnpm db:seed
-
-# web + worker 一起起（两个进程，别只起 web）
 pnpm dev:all
 ```
 
-打开 http://localhost:3000 。
+然后浏览器打开 <http://localhost:3000>。
 
-- 不想注册：直接看 `/demo`（不需要登录、不写数据库）
-- 想看完整闭环：注册 → 新建审阅 → 点「填充示例文档」→ 开始审阅
-- 演示账号（跑过 `db:seed` 才有）：`demo@specguard.local` / `demo1234`
+### 1. 环境要求
 
-**没有填 `DEEPSEEK_API_KEY` 时**，worker 自动退回假 provider：结果由关键词规则生成，用来验证界面与链路，不是模型效果。填了 key 才走真实模型。
+| 项 | 要求 | 本机实测 |
+| --- | --- | --- |
+| Node | ≥ 20 | 24.13 |
+| pnpm | ≥ 10 | 11.22 |
+
+不需要 Docker、不需要 Postgres、不需要任何云账号。首次 `pnpm install` 需要联网（数百 MB）。
+
+### 2. 用编辑器打开
+
+仓库根目录就是项目根目录：`E:\DsWork\SpecGuard`。VS Code / Codex / DSH 直接打开这个目录即可。
+仓库里有 [AGENTS.md](AGENTS.md)，AI 工具会先读决策记录再动手。
+
+### 3. 配置（只有一处）
+
+`copy .env.example .env.local` 之后按需修改：
+
+| 变量 | 是否必填 | 说明 |
+| --- | --- | --- |
+| `DEEPSEEK_API_KEY` | 否 | 不填就走假 provider：链路和界面都能演示，但结果不是模型产出的 |
+| `BETTER_AUTH_SECRET` | 开发可留空 | 开发环境留空会用内置密钥；部署到生产必须填 ≥ 32 位随机串 |
+| `DATABASE_PATH` | 否 | 默认 `./data/app.db` |
+| `BETTER_AUTH_URL` | 否 | 默认 `http://localhost:3000`；换端口时要跟着改 |
+
+### 4. 初始化数据库（只做一次）
+
+```bash
+pnpm db:migrate   # 建 8 张表：4 张认证表 + 4 张业务表
+pnpm db:seed      # 可选：演示账号 + 一份已完成审阅
+```
+
+### 5. 启动
+
+```bash
+pnpm dev:all
+```
+
+会同时起两个进程：
+
+- **web**：页面与接口，输出 `Ready in ...`
+- **worker**：领取并处理审阅任务，输出 `[worker] started provider=...`
+
+只跑 `pnpm dev` 的话页面能开，但任务会一直停在「排队中」——这是最常见的“打不开”原因。
+
+### 6. 在浏览器里打开
+
+<http://localhost:3000>
+
+| 地址 | 用途 | 需要登录 |
+| --- | --- | --- |
+| `/` | 首页 | 否 |
+| `/demo` | 示例审阅，结果已预生成 | 否 |
+| `/login`、`/register` | 登录 / 注册 | 否 |
+| `/reviews` | 我的审阅 | 是 |
+| `/reviews/new` | 新建审阅 | 是 |
+
+### 7. 登录
+
+- 演示账号（跑过 `pnpm db:seed`）：`demo@specguard.local` / `demo1234`
+- 或自己注册：邮箱不验证、不发信，密码 ≥ 8 位
+
+### 8. 停止
+
+在跑 `pnpm dev:all` 的终端按 `Ctrl+C`，两个进程会一起退出。
+
+### 打不开时先看这几条
+
+| 现象 | 原因 | 处理 |
+| --- | --- | --- |
+| 3000 端口被占用 | 上一次的 dev 没退干净 | `netstat -ano \| findstr :3000` 找到 PID 结束；或换端口并同步 `BETTER_AUTH_URL` |
+| 提交后一直「排队中」 | worker 没起 | 用 `pnpm dev:all`，或另开终端 `pnpm worker` |
+| `cp` 不是内部命令 | Windows 没有 `cp` | 用 `copy .env.example .env.local`，或在资源管理器里复制 |
+| 想清空数据重来 | 数据就是单个文件 | 停服务 → 删 `data/app.db*` → 重新 `pnpm db:migrate && pnpm db:seed` |
+| 结果像模板、不像模型 | 没配 key，走的是假 provider | 配 `DEEPSEEK_API_KEY` 后重启 worker |
 
 ## 功能（P0）
 
