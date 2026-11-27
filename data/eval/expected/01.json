@@ -1,0 +1,10 @@
+{
+  "caseId": "01",
+  "expected": [
+    { "category": "conflict", "quote": "活动创建后应尽快生效", "note": "第二段给了 5 分钟上限，第五段没有上限" },
+    { "category": "vague", "quote": "应尽快生效", "note": "尽快没有可观测的时间上限" },
+    { "category": "untestable", "quote": "编辑体验要流畅", "note": "主观判断，无法设计测试" },
+    { "category": "missing_edge", "quote": "所有奖品必须同时支持线上和线下发放", "note": "未说明线下发放失败的补偿与库存占用" },
+    { "category": "missing_acceptance", "quote": "可以按用户标签、地区、时间段投放", "note": "没有验收条件" }
+  ]
+}

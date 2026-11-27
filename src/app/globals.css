@@ -1,0 +1,39 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light;
+}
+
+body {
+  background-color: #fafaf9;
+  color: #1c1917;
+  -webkit-font-smoothing: antialiased;
+  font-family: ui-sans-serif, system-ui, "Segoe UI", "PingFang SC",
+    "Microsoft YaHei", sans-serif;
+}
+
+::selection {
+  background-color: #fde68a;
+}
+
+/* 引用高亮：不用浏览器默认的黄色，避免和"选中"混淆 */
+mark.quote-mark {
+  background-color: #fef3c7;
+  color: inherit;
+  border-radius: 2px;
+  padding: 0 1px;
+  box-shadow: inset 0 -2px 0 #f59e0b;
+}
+
+@keyframes flash-block {
+  0% {
+    background-color: #fef9c3;
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
+.block-flash {
+  animation: flash-block 1.6s ease-out;
+}

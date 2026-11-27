@@ -1,0 +1,16 @@
+# pnpm 11 把构建脚本默认拦住了：这两个包必须放行
+# - better-sqlite3：postinstall 装预编译原生绑定，不放行则运行时 import 直接失败
+# - esbuild：tsx / drizzle-kit / vitest 的底层依赖，需要装平台二进制
+allowBuilds:
+  better-sqlite3: true
+  esbuild: true
+
+minimumReleaseAgeExclude:
+  - '@better-auth/core@1.7.28'
+  - '@better-auth/drizzle-adapter@1.7.28'
+  - '@better-auth/kysely-adapter@1.7.28'
+  - '@better-auth/memory-adapter@1.7.28'
+  - '@better-auth/mongo-adapter@1.7.28'
+  - '@better-auth/prisma-adapter@1.7.28'
+  - '@better-auth/telemetry@1.7.28'
+  - better-auth@1.7.28

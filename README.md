@@ -1,0 +1,185 @@
+# SpecGuard
+
+把需求文档里**说不清、对不上、验收不了**的地方挑出来，并且每一条都能定位回原文。
+
+本地运行的全栈演示项目：提交一份需求文本 → 异步审阅 → 结构化问题清单（类别 / 严重度 / 原文引用 / 原因 / 修改建议）→ 逐条保留或忽略 → 导出 Markdown 报告。
+
+> 这是简历 / 面试作品集项目，不是生产级多租户产品。模型输出需要人工复核，它不是评审的替代品。
+
+## 界面
+
+示例结果（`/demo`，不用登录）：左边问题卡，右边原文，引用处高亮。
+
+![示例审阅](docs/screenshots/demo.png)
+
+审阅详情（登录后）：状态条、问题决策、备注、导出。
+
+![审阅详情](docs/screenshots/review-detail.png)
+
+## 快速开始
+
+要求：Node ≥ 20（开发时用 24.13）、pnpm ≥ 10（开发时用 11.22）。**不需要 Docker、不需要数据库服务、不需要云账号。**
+
+```bash
+pnpm install
+cp .env.example .env.local     # Windows: copy .env.example .env.local
+
+# 建表（better-auth 的 4 张认证表 + 4 张业务表）
+pnpm db:migrate
+
+# 可选：造一个演示账号和一份已完成审阅
+pnpm db:seed
+
+# web + worker 一起起（两个进程，别只起 web）
+pnpm dev:all
+```
+
+打开 http://localhost:3000 。
+
+- 不想注册：直接看 `/demo`（不需要登录、不写数据库）
+- 想看完整闭环：注册 → 新建审阅 → 点「填充示例文档」→ 开始审阅
+- 演示账号（跑过 `db:seed` 才有）：`demo@specguard.local` / `demo1234`
+
+**没有填 `DEEPSEEK_API_KEY` 时**，worker 自动退回假 provider：结果由关键词规则生成，用来验证界面与链路，不是模型效果。填了 key 才走真实模型。
+
+## 功能（P0）
+
+| 功能 | 说明 |
+| --- | --- |
+| 邮箱注册 / 登录 | better-auth，密码哈希与 session 都由库负责，不自研 |
+| 审阅列表 | 标题、状态、字数、更新时间，有明确空状态 |
+| 新建审阅 | 纯文本 / Markdown，≤ 30000 字；超限拒绝而不是静默截断 |
+| 异步任务 | 任务表 + 独立 worker；queued / running / succeeded / failed，失败可重试 |
+| 结构化问题 | 5 类问题、3 级严重度、块编号、块内字符区间 |
+| 引用定位 | 引用必须能在原文找到；找不到整条丢弃并写审计事件 |
+| 人工反馈 | 保留 / 忽略 / 备注，刷新后仍在 |
+| Markdown 导出 | 只含保留项；没有保留项时导出空报告 |
+| 审计信息 | 排队、领取、重试、失败、丢弃原因都落 `issue_events` |
+
+**明确不做**：PDF / DOCX 解析、问题编辑复查、多版本对比、实时协作、计费、团队权限。
+
+## 技术栈
+
+| 层 | 选择 | 版本 |
+| --- | --- | --- |
+| 框架 | Next.js App Router（全栈同仓） | 16.4.6 |
+| 语言 | TypeScript | 5.9 |
+| 样式 | Tailwind CSS 4 + 手写原子组件 | 4.3.5 |
+| 数据库 | SQLite（better-sqlite3）+ Drizzle ORM | better-sqlite3 13.2 / drizzle 0.45.4 |
+| 认证 | better-auth（邮箱 + 密码，Kysely 适配器） | 1.7.28 |
+| 异步 | 任务表 + 独立 worker 进程（`tsx`） | — |
+| 模型 | DeepSeek `deepseek-flash`（JSON 模式，关闭 thinking） | — |
+| 校验 | Zod 4 | 4.6.7 |
+| 测试 | Vitest + Playwright | 5.1.1 / 1.65.1 |
+
+选型理由与被否方案：[docs/design-specguard.md](docs/design-specguard.md) §4；每一条决策的原因：[docs/decisions-specguard.md](docs/decisions-specguard.md)。
+
+> 和一份常见的「Vercel + Supabase + Inngest」方案相比，这里故意换成了零依赖本地栈：本机没有 Docker，而这三个海外托管服务在本地演示场景里只会增加失败面。代价是放弃了数据库层 RLS，隔离改由仓储层强制 `user_id` + 越权测试证明（见 §数据隔离）。
+
+## 架构
+
+```
+页面（Server Component 读 / Client Component 交互）
+    ↓
+Route Handlers（鉴权 → 参数校验 → 统一错误响应）
+    ↓
+service 层（业务规则）→ 仓储层（唯一写 SQL 的地方）→ SQLite（WAL）
+    ↑
+worker 进程（同一个 service/领域层，只多「取任务 / 调模型 / 写结果」）
+```
+
+一次审阅的路径：
+
+1. `POST /api/reviews` 校验并落库，状态 `draft`
+2. `POST /api/reviews/:id/jobs` 建任务，状态 `queued`（唯一索引保证同一 review 只有一个活动任务）
+3. worker 原子领取 → `running` → 切块 → 调模型 → JSON/Zod 校验 → 引用定位 → 去重 → 落库
+4. 页面每 2 秒轮询到终态即停
+5. 用户逐条决策；导出时只取 `accepted`
+
+任务失败分类：超时 / 限流 / 5xx / 401 / 402 / 非 JSON / 空白内容，前四类按退避重试（最多 3 次），非 JSON 重试 1 次，401 与 402 不重试。
+
+## 目录
+
+```
+data/eval/            评测样本与人工标注（进仓库）
+drizzle/              迁移文件
+e2e/                  Playwright
+prompts/v1-review.md  提示词（随代码版本化）
+scripts/              migrate / seed / eval
+src/app/              页面 + API 路由
+src/lib/domain/       纯函数：切块、归一化、引用定位、去重、校验规则
+src/lib/repos/        SQL 只在这里
+src/lib/services/     业务编排
+src/lib/llm/          provider 接口 + DeepSeek + fake（测试/离线）
+src/lib/worker/       一次任务处理（worker 与集成测试共用）
+src/worker/main.ts    worker 进程入口
+tests/                单元 + 集成
+```
+
+## 脚本
+
+| 命令 | 作用 |
+| --- | --- |
+| `pnpm dev` | 只起 web |
+| `pnpm dev:all` | web + worker（推荐） |
+| `pnpm worker` | 只起 worker；`pnpm worker --once` 处理一轮 |
+| `pnpm db:migrate` | 建表（认证表 + 业务表） |
+| `pnpm db:seed` | 演示账号 + 一份已完成审阅 |
+| `pnpm test` | 单元 + 集成（全用假 provider，不联网、不花钱） |
+| `pnpm e2e` | Playwright 主路径 + 越权（需先跑 worker） |
+| `pnpm shots` | 重新生成 README 截图（需 dev + worker + 种子数据） |
+| `pnpm eval` | 评测（真实模型，需要 key） |
+| `pnpm eval:fake` | 评测脚本自检（不联网） |
+| `pnpm typecheck` / `pnpm lint` / `pnpm build` | 提交前必过 |
+
+## 测试
+
+```bash
+pnpm test      # 5 个文件 / 28 个用例
+```
+
+覆盖的关键点：
+
+- 切块：空行分段、短段合并、超长段再切、CRLF
+- 归一化映射：空白折叠、全角、零宽字符、emoji 代理对不截断
+- 引用定位：找不到就返回 null，不做近似匹配
+- 校验：块不存在、引用不存在、重复、超量时优先保留高危
+- 集成：完整链路、重复提交、重跑幂等、非 JSON 重试后失败、无效引用丢弃且任务成功、超长输入拒绝
+- 隔离：B 读不到 A 的审阅（404）、B 改不了 A 的问题
+
+## 评测
+
+```bash
+pnpm eval        # 需要 DEEPSEEK_API_KEY
+pnpm eval:fake   # 无 key 也能验证脚本
+```
+
+5 份自建需求文档、21 条人工标注，产出召回率 / 误报率 / 引用准确率 / 成功率 / P95 延迟 / 估算成本，报告写到 `reports/`。
+
+**当前状态：只跑过假 provider 的自检。** 假 provider 是关键词规则，召回率约 14%，不代表模型效果，所以这里不贴它的分数当结论。填入 key 后运行 `pnpm eval` 再更新本节。
+
+局限（写进报告也写在这里）：
+
+- 5 份样本、单人标注、无第三方复核，指标只能做版本间回归对比
+- 引用准确率应恒为 100%，低了就是 bug 而不是模型问题
+- 匹配规则是「类别相同 + 引用字符二元组 Jaccard ≥ 0.5」
+
+## 数据隔离
+
+SQLite 没有 Row Level Security。这里的做法：
+
+1. 仓储层每个函数都显式接收 `userId`，SQL 必带 `user_id = ?`
+2. 越权一律返回 404 而不是 403，不泄露「这个 id 存在但不是你的」
+3. 有双用户越权测试（集成 + E2E 各一条）
+4. 迁移到 Postgres 的路径写在设计文档 §6.3：加 `SET LOCAL app.user_id` + RLS 策略，应用层校验保留作双保险
+
+## 已知限制
+
+- 只收纯文本；PDF/Word 在路线图
+- 单机单进程写：SQLite 单写者，不支持多实例横向扩展
+- 2026-11 的模型行为：DeepSeek JSON 模式在解析失败时会返回「空白内容但 finish_reason=stop」，代码把它当失败重试，不当成「没有问题」
+- `thinking` 必须显式关闭，否则延迟和输出 token 都会涨
+
+## 许可
+
+MIT

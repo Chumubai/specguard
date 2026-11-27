@@ -1,0 +1,9 @@
+{
+  "caseId": "02",
+  "expected": [
+    { "category": "missing_edge", "quote": "如果审批人离职，需要把待审批单据转交给其他人", "note": "没说谁来选接收人、转交后审批记录怎么算" },
+    { "category": "vague", "quote": "自动提醒", "note": "没定义提醒方式、频率和接收人" },
+    { "category": "missing_edge", "quote": "审批人可以查看所有申请", "note": "没限制数据范围，与数据隔离要求冲突" },
+    { "category": "missing_acceptance", "quote": "财务可以导出数据", "note": "没有字段、格式和权限校验条件" }
+  ]
+}

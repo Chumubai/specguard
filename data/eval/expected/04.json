@@ -1,0 +1,9 @@
+{
+  "caseId": "04",
+  "expected": [
+    { "category": "conflict", "quote": "收到回调后立即把订单标记为已支付", "note": "与「30 秒内没有收到回调，订单保持待支付」冲突" },
+    { "category": "missing_edge", "quote": "第三方会重复回调，系统需要保证幂等", "note": "没给幂等键与重复回调的处理策略" },
+    { "category": "missing_acceptance", "quote": "每天凌晨对账一次，发现差异后人工处理", "note": "没有对账口径与差异处理时限" },
+    { "category": "vague", "quote": "人工处理", "note": "谁处理、多久内处理不明确" }
+  ]
+}

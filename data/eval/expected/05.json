@@ -1,0 +1,9 @@
+{
+  "caseId": "05",
+  "expected": [
+    { "category": "missing_acceptance", "quote": "支持短信、邮件、站内信三种渠道", "note": "没有渠道优先级、失败降级和送达标准" },
+    { "category": "untestable", "quote": "通知内容要简洁清晰", "note": "主观表述，无法验收" },
+    { "category": "missing_edge", "quote": "发送失败后重试三次", "note": "没定义重试间隔、超限后动作" },
+    { "category": "missing_edge", "quote": "订单支付成功、发货、签收时发送通知", "note": "退款、取消、超时未支付都没覆盖" }
+  ]
+}

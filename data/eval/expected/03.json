@@ -1,0 +1,9 @@
+{
+  "caseId": "03",
+  "expected": [
+    { "category": "untestable", "quote": "合理时间内完成", "note": "没有时间上限，无法验收" },
+    { "category": "missing_acceptance", "quote": "支持导出曝光、点击、参与、中奖四类数据", "note": "没有列定义、时间范围和文件格式" },
+    { "category": "missing_edge", "quote": "导出失败时要给出提示", "note": "大文件、超时、部分数据失败都没覆盖" },
+    { "category": "vague", "quote": "给出提示", "note": "提示位置与内容不明确" }
+  ]
+}
