@@ -27,6 +27,7 @@ export async function GET(request: Request, { params }: Params) {
       job: detail.job,
       issues: detail.issues,
       blocks: detail.blocks,
+      queuePosition: detail.queuePosition,
     });
   } catch (err) {
     return jsonFail(err);

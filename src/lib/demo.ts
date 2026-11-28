@@ -58,5 +58,6 @@ export async function buildDemoDetail(): Promise<ReviewDetailDTO> {
       note: null,
     })),
     blocks,
+    queuePosition: null,
   };
 }

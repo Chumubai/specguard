@@ -1,4 +1,5 @@
 import { ApiError, jsonFail } from "@/lib/http/errors";
+import { buildExportFilename } from "@/lib/domain/filename";
 import { requireUser } from "@/lib/http/guards";
 import { getDb } from "@/lib/db/client";
 import { listIssuesForReview } from "@/lib/repos/issues";
@@ -22,7 +23,7 @@ export async function GET(request: Request, { params }: Params) {
     const issues = listIssuesForReview(db, review.id);
     const markdown = buildMarkdownReport(review, issues);
 
-    const filename = `${review.title.replace(/[\\/:*?"<>|]/g, "_").slice(0, 40)}.md`;
+    const filename = buildExportFilename(review.title, Date.now());
 
     return new Response(markdown, {
       status: 200,

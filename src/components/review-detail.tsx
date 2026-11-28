@@ -43,14 +43,20 @@ export function ReviewDetail({
   );
   const [now, setNow] = useState(() => Date.now());
 
-  const { review, job, issues, blocks } = detail;
+  const { review, job, issues, blocks, queuePosition } = detail;
   const status = review.status;
   const inProgress = status === "queued" || status === "running";
 
   const refresh = useCallback(async () => {
     const res = await fetch(`/api/reviews/${review.id}`, { cache: "no-store" });
     const json = (await res.json()) as {
-      data?: { review: ReviewDetailDTO["review"]; job: ReviewDetailDTO["job"]; issues: IssueDTO[]; blocks: ReviewDetailDTO["blocks"] };
+      data?: {
+        review: ReviewDetailDTO["review"];
+        job: ReviewDetailDTO["job"];
+        issues: IssueDTO[];
+        blocks: ReviewDetailDTO["blocks"];
+        queuePosition: number | null;
+      };
       error?: { message?: string };
     };
     if (!res.ok || !json.data) {
@@ -61,6 +67,7 @@ export function ReviewDetail({
       job: json.data.job,
       issues: json.data.issues,
       blocks: json.data.blocks,
+      queuePosition: json.data.queuePosition ?? null,
     });
   }, [review.id]);
 
@@ -243,6 +250,7 @@ export function ReviewDetail({
       <StatusPanel
         status={status}
         job={job}
+        queuePosition={queuePosition}
         elapsedMs={elapsedMs}
         pending={pending === "start"}
         onStart={startReview}
@@ -302,12 +310,14 @@ export function ReviewDetail({
 function StatusPanel({
   status,
   job,
+  queuePosition,
   elapsedMs,
   pending,
   onStart,
 }: {
   status: ReviewDTOStatus;
   job: ReviewDetailDTO["job"];
+  queuePosition: number | null;
   elapsedMs: number;
   pending: boolean;
   onStart: () => void;
@@ -325,9 +335,12 @@ function StatusPanel({
 
   if (status === "queued") {
     return (
-      <Card className="flex items-center gap-3 px-4 py-3">
+      <Card className="flex flex-wrap items-center gap-3 px-4 py-3">
         <span className="h-2 w-2 animate-pulse rounded-full bg-amber-500" />
-        <p className="text-sm text-stone-600">已排队，等待 worker 领取…</p>
+        <p className="text-sm text-stone-600">
+          已排队，当前第 {queuePosition ?? 1} 位，等待 worker 领取…
+        </p>
+        <p className="text-xs text-stone-400">页面会自动刷新</p>
       </Card>
     );
   }

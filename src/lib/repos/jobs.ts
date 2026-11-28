@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNull, lte, or, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, lt, lte, or, sql } from "drizzle-orm";
 import type { AppDb } from "../db/client";
 import { reviewJobs, type ReviewJob } from "../db/schema";
 import type { JobErrorCode, JobStatus } from "../domain/constants";
@@ -65,6 +65,30 @@ export function countJobs(db: AppDb, reviewId: string): number {
     .where(eq(reviewJobs.reviewId, reviewId))
     .get();
   return row?.value ?? 0;
+}
+
+/**
+ * 排队位置（1 开始）。只对 queued 任务有意义；不在队列里返回 null。
+ * 队列是全局的，所以统计的是「比它更早入队且仍在排队」的任务数 + 1。
+ */
+export function getQueuePosition(db: AppDb, jobId: string): number | null {
+  const job = db
+    .select({ status: reviewJobs.status, createdAt: reviewJobs.createdAt })
+    .from(reviewJobs)
+    .where(eq(reviewJobs.id, jobId))
+    .get();
+
+  if (!job || job.status !== "queued") return null;
+
+  const row = db
+    .select({ value: sql<number>`count(*)` })
+    .from(reviewJobs)
+    .where(
+      and(eq(reviewJobs.status, "queued"), lt(reviewJobs.createdAt, job.createdAt)),
+    )
+    .get();
+
+  return (row?.value ?? 0) + 1;
 }
 
 /**

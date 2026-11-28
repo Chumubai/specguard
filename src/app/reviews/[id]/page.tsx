@@ -28,6 +28,7 @@ export default async function ReviewPage({
       job: toJobDTO(raw.job),
       issues: raw.issues.map(toIssueDTO),
       blocks: raw.blocks,
+      queuePosition: raw.queuePosition,
     };
   } catch {
     // 不存在或不属于当前用户，一律 404：不暴露"这个 id 存在但不是你的"

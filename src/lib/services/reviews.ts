@@ -10,7 +10,7 @@ import {
 import { splitBlocks, type Block } from "../domain/blocks";
 import { ApiError } from "../http/errors";
 import { PROMPT_VERSION } from "../llm/prompt";
-import { countJobs, getActiveJob, getLatestJob, insertJob } from "../repos/jobs";
+import { countJobs, getActiveJob, getLatestJob, getQueuePosition, insertJob } from "../repos/jobs";
 import {
   getIssueForUser,
   listIssuesForReview,
@@ -103,6 +103,8 @@ export interface ReviewDetail {
   job: ReviewJob | null;
   issues: Issue[];
   blocks: Block[];
+  /** 任务在队列中的位置（1 开始）；不在排队时为 null */
+  queuePosition: number | null;
 }
 
 export function getReviewDetail(
@@ -113,11 +115,14 @@ export function getReviewDetail(
   const review = getReviewForUser(db, userId, reviewId);
   if (!review) throw new ApiError("not_found", "审阅不存在", 404);
 
+  const job = getLatestJob(db, review.id) ?? null;
+
   return {
     review,
-    job: getLatestJob(db, review.id) ?? null,
+    job,
     issues: listIssuesForReview(db, review.id),
     blocks: splitBlocks(review.sourceText),
+    queuePosition: job ? getQueuePosition(db, job.id) : null,
   };
 }
 

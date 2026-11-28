@@ -55,6 +55,7 @@ export interface ReviewDetailDTO {
   job: JobDTO | null;
   issues: IssueDTO[];
   blocks: Block[];
+  queuePosition: number | null;
 }
 
 /** 设置页用的形状：永远不含明文 key */

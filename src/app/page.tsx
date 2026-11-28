@@ -58,6 +58,29 @@ export default function HomePage() {
       </section>
 
       <section className="space-y-3 border-t border-stone-200 pt-8">
+        <h2 className="text-sm font-medium text-stone-800">技术栈</h2>
+        <div className="flex flex-wrap gap-2 text-xs text-stone-600">
+          {[
+            "Next.js 16 App Router",
+            "TypeScript 5",
+            "SQLite + Drizzle 0.45",
+            "better-auth",
+            "DeepSeek（可换 OpenAI 兼容供应商）",
+            "Zod 4",
+            "Vitest + Playwright",
+          ].map((item) => (
+            <span key={item} className="rounded-full bg-white px-3 py-1 ring-1 ring-stone-200">
+              {item}
+            </span>
+          ))}
+        </div>
+        <p className="text-xs leading-6 text-stone-500">
+          零 Docker、零云服务依赖：克隆后 <code className="rounded bg-stone-100 px-1">pnpm install</code>{" "}
+          就能本地跑；换模型凭据在 <code className="rounded bg-stone-100 px-1">/settings</code>。
+        </p>
+      </section>
+
+      <section className="space-y-3 border-t border-stone-200 pt-8">
         <h2 className="text-sm font-medium text-stone-800">它是怎么工作的</h2>
         <ol className="grid gap-2 text-sm text-stone-600 sm:grid-cols-2">
           <li className="rounded-md bg-white px-3 py-2 ring-1 ring-stone-200">
