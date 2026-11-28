@@ -24,10 +24,16 @@ const SEVERITY_TONE: Record<Severity, "red" | "amber" | "neutral"> = {
   low: "neutral",
 };
 
-export function ReviewDetail({ initial }: { initial: ReviewDetailDTO }) {
+export function ReviewDetail({
+  initial,
+  initialNotice = null,
+}: {
+  initial: ReviewDetailDTO;
+  initialNotice?: string | null;
+}) {
   const router = useRouter();
   const [detail, setDetail] = useState<ReviewDetailDTO>(initial);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(initialNotice);
   const [pending, setPending] = useState<string | null>(null);
   const [savingIssue, setSavingIssue] = useState<string | null>(null);
   const [activeBlock, setActiveBlock] = useState<string | null>(null);

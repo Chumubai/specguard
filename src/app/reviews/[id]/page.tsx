@@ -8,13 +8,17 @@ import { getReviewDetail } from "@/lib/services/reviews";
 
 export default async function ReviewPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ notice?: string | string[] }>;
 }) {
   const user = await getUserFromHeaders(await headers());
   if (!user) redirect("/login");
 
   const { id } = await params;
+  const sp = await searchParams;
+  const notice = typeof sp.notice === "string" ? sp.notice : null;
 
   let detail: ReviewDetailDTO;
   try {
@@ -30,5 +34,5 @@ export default async function ReviewPage({
     notFound();
   }
 
-  return <ReviewDetail initial={detail} />;
+  return <ReviewDetail initial={detail} initialNotice={notice} />;
 }

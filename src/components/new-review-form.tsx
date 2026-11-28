@@ -46,8 +46,9 @@ export function NewReviewForm() {
       const started = await fetch(`/api/reviews/${reviewId}/jobs`, { method: "POST" });
       if (!started.ok) {
         const json = (await started.json()) as { error?: { message?: string } };
-        setError(json.error?.message ?? "已保存，但启动审阅失败，可在详情页重试");
-        router.push(`/reviews/${reviewId}`);
+        const message = json.error?.message ?? "已保存，但启动审阅失败，可在详情页重试";
+        // 带上原因跳转：限流/密钥失效等失败要让人看到，而不是静默停在草稿页
+        router.push(`/reviews/${reviewId}?notice=${encodeURIComponent(message)}`);
         return;
       }
 

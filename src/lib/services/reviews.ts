@@ -25,6 +25,7 @@ import {
   listReviewsForUser,
   updateReviewStatus,
 } from "../repos/reviews";
+import { consumeRunQuota } from "./rate-limit";
 
 /**
  * 业务服务层：路由只做鉴权 + 解析参数 + 调这里。
@@ -137,6 +138,9 @@ export function startReview(
 
   const active = getActiveJob(db, reviewId);
   if (active) return { job: active, duplicate: true };
+
+  // 只有真正新建任务才消耗配额：重复提交复用现有 job 不该被限流
+  consumeRunQuota(userId, now);
 
   const runNo = countJobs(db, reviewId) + 1;
 

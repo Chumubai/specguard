@@ -20,13 +20,13 @@ SpecGuard：把产品需求文档提交后，用 LLM 找出「模糊 / 前后冲
 
 ## 三、当前状态
 
-P0 已实现并在本机跑通：`typecheck` / `lint` / `build` 全过、`pnpm test` 46 个用例全绿、`pnpm e2e` 2 条全过、HTTP 冒烟（注册→创建→worker→结果→导出）通过、截图见 `docs/screenshots/`。
+P0 已实现并在本机跑通：`typecheck` / `lint` / `build` 全过、`pnpm test` 54 个用例全绿、`pnpm e2e` 2 条全过、HTTP 冒烟（注册→创建→worker→结果→导出）通过、截图见 `docs/screenshots/`。
 
-模型设置（D19）也已落地：`/settings` 页、AES-256-GCM 加密入库、掩码返回、测试连接、按用户解析凭据。
+模型设置（D19）与每用户限流（D20）也已落地：`/settings` 页、AES-256-GCM 加密入库、掩码返回、测试连接、按用户解析凭据；新建任务侧滑动窗口限流。
 
 | 路径 | 内容 |
 | --- | --- |
-| `docs/decisions-specguard.md` | 决策记录，**开工必读**（D1–D19） |
+| `docs/decisions-specguard.md` | 决策记录，**开工必读**（D1–D20） |
 | `docs/design-specguard.md` | 设计方案：功能、技术栈、架构、数据模型、接口、AI 层、评测、排期 |
 | `docs/source-plan.txt` | 原始执行方案（从 docx 提取，只作背景） |
 | `src/lib/domain/` | 纯函数：切块、归一化映射、引用定位、去重 |

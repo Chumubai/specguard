@@ -97,3 +97,10 @@ export const MAX_TITLE_CHARS = 80;
 export const MAX_NOTE_CHARS = 500;
 export const MAX_ISSUES_PER_BLOCK = 3;
 export const MAX_ISSUES_PER_REVIEW = 20;
+
+/**
+ * 每用户提交限流（设计 §11）：单实例内存实现，演示够用。
+ * 只统计「新建审阅任务」，重复提交复用现有 job 时不消耗配额。
+ */
+export const RATE_LIMIT_MAX_RUNS = 3;
+export const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;
