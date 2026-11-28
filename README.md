@@ -43,6 +43,7 @@ pnpm dev:all
 | 窗口 | ≥ 1366×768 桌面 | Playwright 在 1366×768 跑通 |
 
 不需要 Docker、不需要 Postgres、不需要任何云账号。首次 `pnpm install` 需要联网（数百 MB）。
+`better-sqlite3` 用的是包内预编译二进制，**不需要装 Visual Studio C++ 工具链**（`pnpm-workspace.yaml` 已显式关闭它的现场编译）。
 只在桌面浏览器验证过：**不做移动端适配，也不承诺手机能用**（D21）。
 
 ### 2. 用编辑器打开

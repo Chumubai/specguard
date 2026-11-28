@@ -1,8 +1,10 @@
-# pnpm 11 把构建脚本默认拦住了：这两个包必须放行
-# - better-sqlite3：postinstall 装预编译原生绑定，不放行则运行时 import 直接失败
-# - esbuild：tsx / drizzle-kit / vitest 的底层依赖，需要装平台二进制
+# pnpm 11 默认拦截依赖的构建脚本，这里逐包声明：
+# - better-sqlite3：13.x 把各平台预编译 .node 直接打进 npm 包（prebuilds/），
+#   运行时由 node-gyp-build 加载，不需要现场编译。若允许构建，pnpm 会执行
+#   node-gyp rebuild——在没装 Visual Studio C++ 工具链的 Windows 上必然失败。
+# - esbuild：需要执行安装脚本放置平台二进制，必须放行。
 allowBuilds:
-  better-sqlite3: true
+  better-sqlite3: false
   esbuild: true
 
 minimumReleaseAgeExclude:
