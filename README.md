@@ -222,8 +222,10 @@ tests/                单元 + 集成
 ## 测试
 
 ```bash
-pnpm test      # 5 个文件 / 28 个用例
+pnpm test      # 10 个文件 / 58 个用例
 ```
+
+CI（GitHub Actions）在每次 push / PR 跑 `typecheck → lint → test → build`，配置见 [.github/workflows/ci.yml](.github/workflows/ci.yml)；Playwright 不进 CI，避免每次下载浏览器。
 
 覆盖的关键点：
 
@@ -272,4 +274,4 @@ SQLite 没有 Row Level Security。这里的做法：
 
 ## 许可
 
-MIT
+MIT，见 [LICENSE](LICENSE)。

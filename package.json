@@ -2,6 +2,7 @@
   "name": "specguard",
   "version": "0.1.0",
   "private": true,
+  "packageManager": "pnpm@11.22.0",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -19,7 +20,8 @@
     "eval:fake": "tsx scripts/eval.ts --fake",
     "shots": "tsx scripts/screenshots.ts",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "audit": "pnpm audit --audit-level high"
   },
   "dependencies": {
     "better-auth": "1.7.28",

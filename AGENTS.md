@@ -84,6 +84,7 @@ pnpm e2e            # Playwright，需先起 worker
 pnpm eval           # 真实模型评测（需要 DEEPSEEK_API_KEY）
 pnpm eval:fake      # 评测脚本自检
 pnpm shots          # 重新生成 README 截图（需 dev + worker 在跑）
+pnpm audit          # 依赖漏洞检查（CI 里非阻断运行）
 pnpm typecheck && pnpm lint && pnpm build
 ```
 
