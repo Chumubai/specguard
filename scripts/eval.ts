@@ -13,7 +13,15 @@ import { splitBlocks } from "../src/lib/domain/blocks";
 import { normalize } from "../src/lib/domain/quote";
 import { acceptCandidates } from "../src/lib/domain/validation";
 import type { Category } from "../src/lib/domain/constants";
-import { loadEnvFiles } from "../src/lib/env";
+import { loadEnvFiles, readEnv } from "../src/lib/env";
+import {
+  compareSummaries,
+  direction,
+  type CompareRow,
+  type EvalBaseline,
+  type EvalSummary,
+  type ValueFormat,
+} from "../src/lib/domain/eval-compare";
 import { createProviderFromEnv } from "../src/lib/llm";
 import { createFakeProvider } from "../src/lib/llm/fake";
 import { parseLlmResponse } from "../src/lib/llm/parse";
@@ -47,11 +55,26 @@ interface CaseResult {
 
 const CASES_DIR = path.join(process.cwd(), "data", "eval", "cases");
 const EXPECTED_DIR = path.join(process.cwd(), "data", "eval", "expected");
+const BASELINE_PATH = path.join(process.cwd(), "data", "eval", "baseline.json");
 const REPORTS_DIR = path.join(process.cwd(), "reports");
 
 async function main() {
   loadEnvFiles();
   const useFake = process.argv.includes("--fake");
+  const saveBaseline = process.argv.includes("--save-baseline");
+
+  if (!useFake) {
+    const env = readEnv();
+    if (env.llmProvider === "fake") {
+      throw new Error(
+        "没有可用的真实模型凭据：DEEPSEEK_API_KEY 未配置（或 LLM_PROVIDER=fake）。只想验证脚本请加 --fake",
+      );
+    }
+  }
+  if (saveBaseline && useFake) {
+    throw new Error("假 provider 的分数不能存成 baseline——那会把关键词规则的噪声当成模型基线");
+  }
+
   const provider: LlmProvider = useFake ? createFakeProvider() : createProviderFromEnv();
 
   console.log(`[eval] provider = ${provider.name}`);
@@ -102,17 +125,46 @@ async function main() {
   }
 
   const summary = summarize(results);
-  const report = renderReport(provider.name, useFake, results, summary);
+  const baseline = loadBaseline();
+  const comparison = baseline
+    ? compareSummaries(baseline, { provider: provider.name, summary })
+    : null;
+  const report = renderReport(provider.name, useFake, results, summary, comparison);
 
   fs.mkdirSync(REPORTS_DIR, { recursive: true });
   const stamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
   const mdPath = path.join(REPORTS_DIR, `eval-${stamp}.md`);
   fs.writeFileSync(mdPath, report, "utf8");
-  fs.writeFileSync(mdPath.replace(/\.md$/, ".json"), JSON.stringify({ provider: provider.name, summary, results }, null, 2), "utf8");
+  fs.writeFileSync(
+    mdPath.replace(/\.md$/, ".json"),
+    JSON.stringify({ provider: provider.name, summary, comparison, results }, null, 2),
+    "utf8",
+  );
 
   console.log(report);
   console.log(`[eval] 报告已写入 ${mdPath}`);
+
+  if (saveBaseline) {
+    const payload: EvalBaseline = {
+      provider: provider.name,
+      savedAt: new Date().toISOString(),
+      summary,
+    };
+    fs.writeFileSync(BASELINE_PATH, JSON.stringify(payload, null, 2), "utf8");
+    console.log(`[eval] baseline 已更新：${BASELINE_PATH}`);
+  }
+
   console.log("[eval] 把这张表（连同样本量与局限）粘进 README，不要只贴单个百分比");
+}
+
+function loadBaseline(): EvalBaseline | null {
+  if (!fs.existsSync(BASELINE_PATH)) return null;
+  try {
+    return JSON.parse(fs.readFileSync(BASELINE_PATH, "utf8")) as EvalBaseline;
+  } catch {
+    console.warn(`[eval] baseline 读取失败，已跳过对比：${BASELINE_PATH}`);
+    return null;
+  }
 }
 
 function loadExpected(caseId: string): ExpectedCase {
@@ -171,7 +223,7 @@ async function runCase(input: {
   };
 }
 
-function summarize(results: CaseResult[]) {
+function summarize(results: CaseResult[]): EvalSummary {
   const success = results.filter((r) => r.success);
   const expectedTotal = sum(results.map((r) => r.expected));
   const predictedTotal = sum(results.map((r) => r.predicted));
@@ -204,7 +256,8 @@ function renderReport(
   providerName: string,
   useFake: boolean,
   results: CaseResult[],
-  summary: ReturnType<typeof summarize>,
+  summary: EvalSummary,
+  comparison: ReturnType<typeof compareSummaries> | null,
 ): string {
   const lines: string[] = [];
   lines.push("# SpecGuard 评测报告");
@@ -230,6 +283,26 @@ function renderReport(
   lines.push(`- 平均延迟：${summary.avgLatencyMs} ms；P95：${summary.p95LatencyMs} ms`);
   lines.push(`- 估算成本：约 ¥${summary.estimatedCostCny}（按 deepseek-flash 峰值价折算）`);
   lines.push("");
+  lines.push("## 与 baseline 对比");
+  lines.push("");
+  if (!comparison) {
+    lines.push(
+      "仓库里还没有 `data/eval/baseline.json`；跑一次 `pnpm eval --save-baseline` 建立基线，之后每次评测都会自动对比。",
+    );
+  } else {
+    if (!comparison.providerMatches) {
+      lines.push("> 注意：本次 provider 与 baseline 不同，下面的对比只作参考。");
+      lines.push("");
+    }
+    lines.push("| 指标 | baseline | 本次 | 变化 |");
+    lines.push("| --- | --- | --- | --- |");
+    for (const row of comparison.rows) {
+      lines.push(
+        `| ${row.label} | ${formatValue(row.baseline, row.format)} | ${formatValue(row.current, row.format)} | ${formatDelta(row)} |`,
+      );
+    }
+  }
+  lines.push("");
   lines.push("## 局限");
   lines.push("");
   lines.push(
@@ -240,6 +313,29 @@ function renderReport(
   lines.push("");
 
   return lines.join("\n");
+}
+
+function formatValue(value: number, format: ValueFormat): string {
+  if (format === "percent") return pct(value);
+  if (format === "ms") return `${Math.round(value)} ms`;
+  if (format === "cny") return `¥${value}`;
+  return String(value);
+}
+
+function formatDelta(row: CompareRow): string {
+  const sign = direction(row);
+  const arrow = sign > 0 ? "↑ 变好" : sign < 0 ? "↓ 变差" : "→ 持平";
+
+  if (row.format === "percent") {
+    return `${arrow}（${(row.delta * 100).toFixed(1)}pp）`;
+  }
+  if (row.format === "ms") {
+    return `${arrow}（${row.delta >= 0 ? "+" : ""}${Math.round(row.delta)} ms）`;
+  }
+  if (row.format === "cny") {
+    return `${arrow}（${row.delta >= 0 ? "+" : ""}¥${row.delta.toFixed(3)}）`;
+  }
+  return `${arrow}（${row.delta >= 0 ? "+" : ""}${row.delta}）`;
 }
 
 function bigrams(text: string): Set<string> {

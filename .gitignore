@@ -13,6 +13,8 @@ data/*.db-shm
 data/*.db-wal
 data/backups/
 reports/
+# 评测基线是本地快照（含某次真实模型的结果），不进仓库
+data/eval/baseline.json
 
 # 环境变量（只提交 .env.example）
 .env

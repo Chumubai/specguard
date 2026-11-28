@@ -237,11 +237,12 @@ pnpm test      # 5 个文件 / 28 个用例
 ## 评测
 
 ```bash
-pnpm eval        # 需要 DEEPSEEK_API_KEY
-pnpm eval:fake   # 无 key 也能验证脚本
+pnpm eval                  # 真实模型；没配 key 会直接报错，不会静默跑假 provider
+pnpm eval --save-baseline  # 把本次结果存成基线，之后每次评测自动对比
+pnpm eval:fake             # 无 key 也能验证脚本，分数不代表模型能力
 ```
 
-5 份自建需求文档、21 条人工标注，产出召回率 / 误报率 / 引用准确率 / 成功率 / P95 延迟 / 估算成本，报告写到 `reports/`。
+5 份自建需求文档、21 条人工标注，产出召回率 / 误报率 / 引用准确率 / 成功率 / P95 延迟 / 估算成本，报告写到 `reports/`。基线文件在 `data/eval/baseline.json`（不进仓库，因为它是某台机器某次运行的本机快照）；报告里会自动生成「与 baseline 对比」一节，逐项标 ↑ 变好 / ↓ 变差。
 
 **当前状态：只跑过假 provider 的自检。** 假 provider 是关键词规则，召回率约 14%，不代表模型效果，所以这里不贴它的分数当结论。填入 key 后运行 `pnpm eval` 再更新本节。
 
