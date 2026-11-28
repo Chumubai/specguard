@@ -1,5 +1,8 @@
 # SpecGuard
 
+[![CI](https://github.com/Chumubai/specguard/actions/workflows/ci.yml/badge.svg)](https://github.com/Chumubai/specguard/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
 把需求文档里**说不清、对不上、验收不了**的地方挑出来，并且每一条都能定位回原文。
 
 本地运行的全栈演示项目：提交一份需求文本 → 异步审阅 → 结构化问题清单（类别 / 严重度 / 原文引用 / 原因 / 修改建议）→ 逐条保留或忽略 → 导出 Markdown 报告。
