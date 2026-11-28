@@ -223,6 +223,15 @@ tests/                单元 + 集成
 | `pnpm eval:fake` | 评测脚本自检（不联网） |
 | `pnpm typecheck` / `pnpm lint` / `pnpm build` | 提交前必过 |
 
+## 验证记录
+
+| 项 | 结果 | 环境 |
+| --- | --- | --- |
+| 首次价值（端到端） | 启动 9.6s + 自动化操作路径 2.4–7.2s = **17.4s 看到第一条结果** | Windows 11 / Node 24.13 / Chromium 1366×768 |
+| 冷启动（干净副本） | 安装 24.9s → 迁移 7.7s → 种子 5.2s → 测试 4.1s → build 23.4s | 同上，源码 `512c2f7` |
+
+明细、命令与局限见 [docs/cold-start.md](docs/cold-start.md)。脚本比人工快，按 17.4s + 30s 输入估算仍远低于 3 分钟目标。
+
 ## 测试
 
 ```bash

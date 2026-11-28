@@ -600,8 +600,8 @@ pnpm eval:fake       # 走假 provider，只验证脚本与指标计算（CI 用
 
 | 层 | 工具 | 测什么 | 数量目标 |
 | --- | --- | --- | --- |
-| 单元 | Vitest | 切块、归一化映射、引用定位、去重、Zod 契约、状态迁移、报告生成 | 30–40 个 |
-| 集成 | Vitest + 临时数据库文件 + fake/broken provider | 接口鉴权、越权、幂等、失败分支、worker 领取与回收 | 12–15 个 |
+| 单元 | Vitest | 切块、归一化映射、引用定位、去重、Zod 契约、状态迁移、报告生成 | ≥ 30（现状 56） |
+| 集成 | Vitest + 临时数据库文件 + fake/broken provider | 接口鉴权、越权、幂等、失败分支、worker 领取与回收 | ≥ 12（现状 26） |
 | 端到端 | Playwright（Chromium + Firefox，1366×768 桌面） | 登录 → 新建 → 等结果 → 决策 → 导出 | 2 条 × 2 浏览器 |
 
 原文档 §7 的九个场景逐条落位：
@@ -642,7 +642,7 @@ CI（GitHub Actions）：`pnpm lint` → `pnpm typecheck` → `pnpm test`（全�
 | 周 | 重点 | 产出 | 验收（M 卡点） |
 | --- | --- | --- | --- |
 | W0（3–5 天） | 基础补齐 | 一个能跑的 TODO 小页（不进项目仓库） | 能解释 props / state / 事件 / 路由 / async 分别解决什么 |
-| W1 | 骨架 + 数据 + 登录 | `create-next-app`、Tailwind + shadcn、Drizzle schema + 迁移、注册登录、列表、新建 | **M1**：登录后能新建 review 并在列表看到，刷新仍在 |
+| W1 | 骨架 + 数据 + 登录 | `create-next-app`、Tailwind + 手写原子组件（D16）、Drizzle schema + 迁移、注册登录、列表、新建 | **M1**：登录后能新建 review 并在列表看到，刷新仍在 |
 | W2 | 异步任务 | job 表、worker 循环、fake provider、轮询与三态页面 | **M2**：假 provider 下走完 提交→排队→运行→成功/失败→重试 |
 | W3 | 真实模型 | DeepSeek provider、prompt v1、Zod 契约、引用定位、去重 | **M3**：固定样本出真实问题卡，点卡片能滚到段落并高亮 |
 | W4 | 闭环 | 决策/备注、导出、示例页、错误态与空态 | **M4**：完整演示脚本跑通 3 分钟 |
