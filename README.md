@@ -222,7 +222,7 @@ tests/                单元 + 集成
 ## 测试
 
 ```bash
-pnpm test      # 10 个文件 / 58 个用例
+pnpm test      # 16 个文件 / 76 个用例
 ```
 
 CI（GitHub Actions）在每次 push / PR 跑 `typecheck → lint → test → build`，配置见 [.github/workflows/ci.yml](.github/workflows/ci.yml)；Playwright 不进 CI，避免每次下载浏览器。
