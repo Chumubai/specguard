@@ -73,6 +73,7 @@
 | 新建审阅 | `/reviews/new` | 标题、正文、字数计数、示例文档一键填充 | 4h |
 | 审阅详情 | `/reviews/[id]` | 状态区（含耗时/尝试次数）、问题卡列表、原文对照、决策按钮、备注、重试 | 12h |
 | 示例审阅 | `/demo` | 只读展示一份预置结果，不需要登录 | 4h |
+| 模型设置 | `/settings` | 预设供应商 + 模型 + Key；测试连接；显示当前来源与掩码；清除后回退 env | 8h |
 | 导出 | `/api/reviews/[id]/export` | 下载 `.md`，文件名含标题与日期 | 2h |
 
 **详情页的三态**（这是最容易做崩的地方，先定死）：
@@ -121,7 +122,7 @@ issue.decision: pending ──> accepted | ignored     （可反复切换，落 
 
 ### 方案 A：零依赖本地栈（推荐）
 
-- **技术栈**：Next.js 16 App Router + TypeScript + Tailwind 4 + 手写原子组件（D16）；SQLite（better-sqlite3 + Drizzle 0.45 + drizzle-kit 迁移）；better-auth（邮箱+密码、Kysely 适配器，见 D15）；自建任务表 + `tsx` 启动的独立 worker；DeepSeek `deepseek-flash`（JSON 模式、thinking 关闭）；Zod 4 做输出契约；Vitest + Playwright。
+- **技术栈**：Next.js 16 App Router + TypeScript + Tailwind 4 + 手写原子组件（D16）；SQLite（better-sqlite3 + Drizzle 0.45 + drizzle-kit 迁移）；better-auth（邮箱+密码、Kysely 适配器，见 D15）；每用户 LLM 凭据（AES-256-GCM 落库、按用户解析，D19）；自建任务表 + `tsx` 启动的独立 worker；DeepSeek `deepseek-flash`（JSON 模式、thinking 关闭）；Zod 4 做输出契约；Vitest + Playwright。
 - **为什么适合**：一条 `pnpm i && pnpm db:migrate && pnpm dev:all` 就能跑；不依赖任何账号、云服务、Docker；每个技术点都能被单独测试，正好对上你要讲的三件事（结构化校验、异步任务、评测）。
 - **开发难度 / 维护成本**：中。学习面集中在 Next 的 Server/Client 组件边界、Drizzle 的 schema→迁移、以及一个 60 行的 worker 循环。维护成本接近 0（没有服务要续费、要升级）。
 - **目标地区能否顺利使用**：能。DeepSeek 国内直连，npm 源实测 2.5 秒装完原生模块，无需代理。
@@ -325,6 +326,27 @@ create table issue_events (
   created_at integer not null
 );
 create index events_review on issue_events(review_id, created_at);
+
+-- 每个用户一份 LLM 配置（D19）。baseUrl 不落库：它由预设固定。
+create table llm_settings (
+  user_id        text primary key,
+  preset         text not null,              -- deepseek / siliconflow / openai
+  model          text not null,
+  api_key_cipher text not null,              -- v1.<iv>.<tag>.<ciphertext>（base64url）
+  key_hint       text not null,              -- 掩码用，例如 sk-****abcd
+  created_at     integer not null,
+  updated_at     integer not null
+);
+
+-- 设置审计：只记元信息，不记 key 明文或密文
+create table settings_events (
+  id         text primary key,
+  user_id    text not null,
+  type       text not null,                  -- llm_settings_saved / cleared / test_ok / test_failed
+  payload    text,
+  created_at integer not null
+);
+create index settings_events_user on settings_events(user_id, created_at);
 ```
 
 better-auth 会自己生成 `user / session / account / verification` 四张表（`npx auth@latest generate` 产出 Drizzle schema），不要手写。
@@ -367,6 +389,10 @@ better-auth 会自己生成 `user / session / account / verification` 四张表�
 | POST | `/api/reviews/:id/jobs` | 开始 / 重试 | — | `{jobId, status}` | 需登录 + 归属 |
 | PATCH | `/api/issues/:id` | 改决策 / 备注 | `{decision?, note?}` | `{issue}` | 需登录 + 归属 |
 | GET | `/api/reviews/:id/export` | 导出 Markdown | — | `text/markdown` 附件 | 需登录 + 归属 |
+| GET | `/api/settings/llm` | 读配置（只回掩码与来源） | — | `{configured, preset, model, keyHint, source, warning}` | 需登录 |
+| PUT | `/api/settings/llm` | 保存配置（apiKey 留空=沿用旧 key） | `{preset, model, apiKey?}` | 同 GET | 需登录 |
+| DELETE | `/api/settings/llm` | 清除配置，回退 env/fake | — | 同 GET | 需登录 |
+| POST | `/api/settings/llm/test` | 测试连接（可用未保存的值） | `{preset, model, apiKey?}` | `{ok, latencyMs, message}` | 需登录 |
 | * | `/api/auth/[...all]` | better-auth | — | — | — |
 
 ### 7.1 校验规则（在接口层，不在页面层）
@@ -411,7 +437,9 @@ export interface LlmResult {
 export interface LlmProvider { review(input: ReviewInput): Promise<LlmResult> }
 ```
 
-三个实现：`deepseek.ts`（真实）、`fake.ts`（测试与无网演示，按脚本返回固定 JSON）、`broken.ts`（只用于故障注入测试：返回非 JSON / 缺字段 / 引用不存在）。**所有测试只用 fake/broken，不烧钱、不受网络影响。**
+实现：`deepseek.ts` 里的 `createOpenAiCompatibleProvider` 是唯一的真实实现（DeepSeek / 硅基流动 / OpenAI 都走它，差异用 `sendThinking`、`sendMaxTokens`、`baseUrl` 三个开关表达）；`fake.ts` 承担测试与无网演示，并用 `mode` 覆盖非法 JSON / 无效引用等故障注入。**所有自动化测试只用 fake，不烧钱、不受网络影响。**
+
+**凭据解析**（D19）：worker 每个任务按 `review.user_id` 解析 provider，顺序是「用户配置 > 环境变量 > 假 provider」；用户配置存在但解密失败或供应商未知时抛 `llm_config`，**不回退**。`job.model` 在入队时先写来源标签，成功后由实际 `provider.name` 覆盖（例如 `user:deepseek:deepseek-flash`）。
 
 ### 8.2 切块
 
@@ -594,7 +622,9 @@ CI（GitHub Actions）：`pnpm lint` → `pnpm typecheck` → `pnpm test`（全�
 
 | 面 | 做法 |
 | --- | --- |
-| 密钥 | 只放 `.env.local`，`.gitignore` 覆盖；仓库只提交 `.env.example`（列变量名与用途，无值） |
+| 密钥（env） | 只放 `.env.local`，`.gitignore` 覆盖；仓库只提交 `.env.example`（列变量名与用途，无值） |
+| 密钥（用户配置） | AES-256-GCM 加密入 `llm_settings`，主密钥由 `BETTER_AUTH_SECRET` 派生；接口只回掩码，明文不出服务端；轮换 secret 后标记 `user:invalid` 并要求重填（D19） |
+| SSRF | 模型 baseUrl 由预设固定，不接受前端传入（D19） |
 | 日志 | 不打印 `source_text`、完整模型响应、Cookie；只记长度、hash、`error_code`、耗时 |
 | 错误响应 | 客户端只拿 `code` + 人话，堆栈只进服务端日志 |
 | 归属 | 仓储层函数签名强制 `userId`；读改删都先查归属；越权一律 404 |

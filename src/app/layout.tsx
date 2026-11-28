@@ -39,6 +39,9 @@ export default async function RootLayout({
                   <Link href="/reviews/new" className="hover:text-stone-900">
                     新建
                   </Link>
+                  <Link href="/settings" className="hover:text-stone-900">
+                    设置
+                  </Link>
                   <span className="hidden max-w-[14rem] truncate text-xs text-stone-400 sm:inline">
                     {user.email}
                   </span>

@@ -14,9 +14,17 @@ export interface LlmReviewResponse {
   outputTokens?: number;
 }
 
+export interface ProviderPing {
+  ok: boolean;
+  latencyMs: number;
+  message: string;
+}
+
 export interface LlmProvider {
   readonly name: string;
   review(request: LlmReviewRequest): Promise<LlmReviewResponse>;
+  /** 设置页「测试连接」：确认 key、baseUrl、模型名三者可用 */
+  ping(): Promise<ProviderPing>;
 }
 
 /** 带分类的模型错误：worker 靠 code + retryable 决定重试还是直接失败 */

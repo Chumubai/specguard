@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { SourceText } from "@/components/source-text";
 import { StatusBadge } from "@/components/status-badge";
@@ -354,6 +355,14 @@ function StatusPanel({
           <span className="text-xs text-red-700/70">
             文档内容已保留，重试不需要重新粘贴
           </span>
+          {["llm_auth", "llm_billing", "llm_config"].includes(code) ? (
+            <Link
+              href="/settings"
+              className="text-xs font-medium text-red-800 underline underline-offset-2"
+            >
+              去设置模型密钥 →
+            </Link>
+          ) : null}
         </div>
       </Card>
     );

@@ -22,7 +22,7 @@ describe("审阅任务链路", () => {
       expect(duplicate).toBe(false);
       expect(job.status).toBe("queued");
 
-      const outcome = await runOneJob({ db: t.db, provider: createFakeProvider() });
+      const outcome = await runOneJob({ db: t.db, getProvider: () => createFakeProvider() });
       expect(outcome).toMatchObject({ processed: true, status: "succeeded" });
 
       const detail = getReviewDetail(t.db, user.id, review.id);
@@ -70,11 +70,11 @@ describe("审阅任务链路", () => {
       });
 
       startReview(t.db, user.id, review.id, { model: "fake" });
-      await runOneJob({ db: t.db, provider: createFakeProvider() });
+      await runOneJob({ db: t.db, getProvider: () => createFakeProvider() });
       const first = getReviewDetail(t.db, user.id, review.id);
 
       startReview(t.db, user.id, review.id, { model: "fake" });
-      await runOneJob({ db: t.db, provider: createFakeProvider() });
+      await runOneJob({ db: t.db, getProvider: () => createFakeProvider() });
       const second = getReviewDetail(t.db, user.id, review.id);
 
       expect(second.issues.length).toBe(first.issues.length);
@@ -98,7 +98,7 @@ describe("审阅任务链路", () => {
       const clock = { now: Date.now() };
       const provider = createFakeProvider({ mode: "invalid-json" });
 
-      const first = await runOneJob({ db: t.db, provider, now: () => clock.now });
+      const first = await runOneJob({ db: t.db, getProvider: () => provider, now: () => clock.now });
       expect(first).toMatchObject({ status: "queued", errorCode: "llm_invalid_json" });
 
       let detail = getReviewDetail(t.db, user.id, review.id);
@@ -106,7 +106,7 @@ describe("审阅任务链路", () => {
       expect(detail.job?.errorCode).toBe("llm_invalid_json");
 
       clock.now += 10_000;
-      const second = await runOneJob({ db: t.db, provider, now: () => clock.now });
+      const second = await runOneJob({ db: t.db, getProvider: () => provider, now: () => clock.now });
       expect(second).toMatchObject({ status: "failed", errorCode: "llm_invalid_json" });
 
       detail = getReviewDetail(t.db, user.id, review.id);
@@ -130,7 +130,7 @@ describe("审阅任务链路", () => {
 
       const outcome = await runOneJob({
         db: t.db,
-        provider: createFakeProvider({ mode: "bad-quote" }),
+        getProvider: () => createFakeProvider({ mode: "bad-quote" }),
       });
       expect(outcome).toMatchObject({ status: "succeeded" });
 

@@ -57,6 +57,19 @@ export interface ReviewDetailDTO {
   blocks: Block[];
 }
 
+/** 设置页用的形状：永远不含明文 key */
+export interface LlmSettingsDTO {
+  configured: boolean;
+  preset: string | null;
+  model: string | null;
+  keyHint: string | null;
+  updatedAt: number | null;
+  source: "user" | "env" | "fake";
+  descriptor: string;
+  decryptError: boolean;
+  warning: string | null;
+}
+
 export function toReviewDTO(review: Review): ReviewDTO {
   return {
     id: review.id,

@@ -20,6 +20,8 @@ export function loadEnvFiles(files: string[] = [".env.local", ".env"]): void {
 export interface AppEnv {
   dbPath: string;
   authSecret: string;
+  /** 是否在用源码里的开发默认值：是的话 LLM key 的加密强度等于没有，设置页要警告 */
+  authSecretIsFallback: boolean;
   authUrl: string;
   deepseekApiKey: string;
   deepseekBaseUrl: string;
@@ -39,6 +41,7 @@ export function readEnv(): AppEnv {
   }
 
   let authSecret = (process.env.BETTER_AUTH_SECRET ?? "").trim();
+  const authSecretIsFallback = authSecret.length === 0;
   if (!authSecret) {
     if (process.env.NODE_ENV === "production") {
       throw new Error("BETTER_AUTH_SECRET 未配置：生产环境不允许使用开发默认值");
@@ -49,6 +52,7 @@ export function readEnv(): AppEnv {
   return {
     dbPath: (process.env.DATABASE_PATH ?? "./data/app.db").trim(),
     authSecret,
+    authSecretIsFallback,
     authUrl: (process.env.BETTER_AUTH_URL ?? "http://localhost:3000").trim(),
     deepseekApiKey: apiKey,
     deepseekBaseUrl: (process.env.DEEPSEEK_BASE_URL ?? "https://api.deepseek.com").trim(),

@@ -157,6 +157,8 @@ export function markJobSucceeded(
     progressDone: number;
     progressTotal: number;
     issueCount: number;
+    /** 实际使用的凭据来源，例如 user:deepseek:deepseek-flash */
+    model?: string;
   },
 ): void {
   db.update(reviewJobs)
@@ -170,6 +172,7 @@ export function markJobSucceeded(
       outputTokens: input.outputTokens ?? null,
       progressDone: input.progressDone,
       progressTotal: input.progressTotal,
+      ...(input.model ? { model: input.model } : {}),
     })
     .where(eq(reviewJobs.id, jobId))
     .run();

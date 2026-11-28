@@ -6,7 +6,7 @@
  */
 import { getDb } from "../lib/db/client";
 import { loadEnvFiles, readEnv } from "../lib/env";
-import { createProviderFromEnv } from "../lib/llm";
+import { resolveProviderForUser } from "../lib/llm/resolve";
 import { runOneJob } from "../lib/worker/runner";
 
 const IDLE_POLL_MS = 1_000;
@@ -17,15 +17,16 @@ async function main(): Promise<void> {
 
   if (env.llmProvider === "fake") {
     console.warn(
-      "[worker] 未配置 DEEPSEEK_API_KEY 或 LLM_PROVIDER=fake：使用假 provider（结果为关键词规则，不是真实模型）",
+      "[worker] 环境变量里没有 DEEPSEEK_API_KEY：未在设置页配置凭据的用户会走假 provider（关键词规则）",
     );
   }
 
   const { db } = getDb();
-  const provider = createProviderFromEnv();
   const once = process.argv.includes("--once");
 
-  console.log(`[worker] started provider=${provider.name} db=${env.dbPath}`);
+  console.log(
+    `[worker] started（凭据按用户解析：设置页 > 环境变量 > 假 provider）db=${env.dbPath}`,
+  );
 
   let stopping = false;
   const stop = () => {
@@ -39,7 +40,10 @@ async function main(): Promise<void> {
   while (!stopping) {
     let outcome;
     try {
-      outcome = await runOneJob({ db, provider });
+      outcome = await runOneJob({
+        db,
+        getProvider: (userId) => resolveProviderForUser(db, userId),
+      });
     } catch (err) {
       console.error("[worker] 未捕获错误：", err);
       await sleep(IDLE_POLL_MS);

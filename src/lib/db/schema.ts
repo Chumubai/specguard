@@ -126,3 +126,34 @@ export type Review = typeof reviews.$inferSelect;
 export type ReviewJob = typeof reviewJobs.$inferSelect;
 export type Issue = typeof issues.$inferSelect;
 export type IssueEvent = typeof issueEvents.$inferSelect;
+
+/**
+ * 每个用户一份 LLM 配置。
+ * baseUrl 不存库：它由 preset 决定（固定白名单），存库反而给了篡改面。
+ */
+export const llmSettings = sqliteTable("llm_settings", {
+  userId: text("user_id").primaryKey(),
+  preset: text("preset").notNull(),
+  model: text("model").notNull(),
+  apiKeyCipher: text("api_key_cipher").notNull(),
+  /** 只存掩码用的尾巴，界面上不必解密就能显示 */
+  keyHint: text("key_hint").notNull(),
+  createdAt: integer("created_at").notNull(),
+  updatedAt: integer("updated_at").notNull(),
+});
+
+/** 设置变更审计：只记元信息，不记 key 明文或密文 */
+export const settingsEvents = sqliteTable(
+  "settings_events",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id").notNull(),
+    type: text("type").notNull(),
+    payload: text("payload"),
+    createdAt: integer("created_at").notNull(),
+  },
+  (t) => [index("settings_events_user").on(t.userId, t.createdAt)],
+);
+
+export type LlmSetting = typeof llmSettings.$inferSelect;
+export type SettingsEvent = typeof settingsEvents.$inferSelect;

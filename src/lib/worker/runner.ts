@@ -27,7 +27,8 @@ const BACKOFF_MS = [2_000, 8_000, 30_000];
 
 export interface RunnerOptions {
   db: AppDb;
-  provider: LlmProvider;
+  /** 按任务所属用户解析凭据：用户配置 > env > fake（见 llm/resolve.ts） */
+  getProvider: (userId: string) => LlmProvider;
   now?: () => number;
   staleMs?: number;
 }
@@ -63,7 +64,9 @@ export async function runOneJob(options: RunnerOptions): Promise<RunOutcome> {
   updateProgress(db, job.id, { done: 0, total: 1 });
 
   try {
-    const response = await options.provider.review({
+    // 凭据在任务执行时才解析：用户可能刚在设置页换过 key
+    const provider = options.getProvider(review.userId);
+    const response = await provider.review({
       blocks,
       // 第二次尝试带上纠错提示：绝大多数非法 JSON 是"多说了一句话"
       repair: job.attempts > 1,
@@ -102,6 +105,7 @@ export async function runOneJob(options: RunnerOptions): Promise<RunOutcome> {
       progressDone: 1,
       progressTotal: 1,
       issueCount: inserted,
+      model: provider.name,
     });
     updateReviewStatus(db, review.id, "succeeded", finishedAt);
     logEvent(db, {

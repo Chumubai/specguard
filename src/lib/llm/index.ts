@@ -24,12 +24,7 @@ export function createProviderFromEnv(overrides?: Partial<{ provider: "deepseek"
   });
 }
 
-export { createDeepseekProvider } from "./deepseek";
+export { createDeepseekProvider, createOpenAiCompatibleProvider } from "./deepseek";
 export { createFakeProvider, type FakeMode } from "./fake";
+export { resolveProviderForUser, describeProvider } from "./resolve";
 export type { LlmProvider } from "./provider";
-
-/** 写进 job.model 的标签，便于审计「这条结果是谁产出的」 */
-export function currentModelLabel(): string {
-  const env = readEnv();
-  return env.llmProvider === "fake" ? "fake" : `deepseek:${env.deepseekModel}`;
-}

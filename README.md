@@ -96,6 +96,7 @@ pnpm dev:all
 
 - 演示账号（跑过 `pnpm db:seed`）：`demo@specguard.local` / `demo1234`
 - 或自己注册：邮箱不验证、不发信，密码 ≥ 8 位
+- 登录后可在 `/settings` 配置自己的模型凭据（可选，不配就走环境变量或假 provider）
 
 ### 8. 停止
 
@@ -103,14 +104,14 @@ pnpm dev:all
 
 ### 打不开时先看这几条
 
-| 现象 | 原因 | 处理 |
-| --- | --- | --- |
-| 3000 端口被占用 | 上一次的 dev 没退干净 | `netstat -ano \| findstr :3000` 找到 PID 结束；或换端口并同步 `BETTER_AUTH_URL` |
-| 提交后一直「排队中」 | worker 没起 | 用 `pnpm dev:all`，或另开终端 `pnpm worker` |
-| `cp` 不是内部命令 | Windows 没有 `cp` | 用 `copy .env.example .env.local`，或在资源管理器里复制 |
-| 想清空数据重来 | 数据就是单个文件 | 停服务 → 删 `data/app.db*` → 重新 `pnpm db:migrate && pnpm db:seed` |
-| 结果像模板、不像模型 | 没配 key，走的是假 provider | 配 `DEEPSEEK_API_KEY` 后重启 worker |
-| 双击 `start.bat` 窗口一闪就没 | 前置检查没过 | 在终端里执行 `start.bat --check` 看具体报错 |
+| 现象                    | 原因                   | 处理                                                                  |
+| --------------------- | -------------------- | ------------------------------------------------------------------- |
+| 3000 端口被占用            | 上一次的 dev 没退干净        | `netstat -ano \| findstr :3000` 找到 PID 结束；或换端口并同步 `BETTER_AUTH_URL` |
+| 提交后一直「排队中」            | worker 没起            | 用 `pnpm dev:all`，或另开终端 `pnpm worker`                                |
+| `cp` 不是内部命令           | Windows 没有 `cp`      | 用 `copy .env.example .env.local`，或在资源管理器里复制                         |
+| 想清空数据重来               | 数据就是单个文件             | 停服务 → 删 `data/app.db*` → 重新 `pnpm db:migrate && pnpm db:seed`       |
+| 结果像模板、不像模型            | 没配 key，走的是假 provider | 配 `DEEPSEEK_API_KEY` 后重启 worker                                     |
+| 双击 `start.bat` 窗口一闪就没 | 前置检查没过               | 在终端里执行 `start.bat --check` 看具体报错                                    |
 
 ## 功能（P0）
 
@@ -123,10 +124,24 @@ pnpm dev:all
 | 结构化问题 | 5 类问题、3 级严重度、块编号、块内字符区间 |
 | 引用定位 | 引用必须能在原文找到；找不到整条丢弃并写审计事件 |
 | 人工反馈 | 保留 / 忽略 / 备注，刷新后仍在 |
+| 模型设置 | 每个账号一份 LLM 凭据：加密入库、掩码展示、测试连接；不回退 |
 | Markdown 导出 | 只含保留项；没有保留项时导出空报告 |
 | 审计信息 | 排队、领取、重试、失败、丢弃原因都落 `issue_events` |
 
 **明确不做**：PDF / DOCX 解析、问题编辑复查、多版本对比、实时协作、计费、团队权限。
+
+## 模型设置（可选）
+
+默认从环境变量读 `DEEPSEEK_API_KEY`；登录后也可以在 `/settings` 给当前账号配置凭据（供应商 + 模型 + Key），配了之后优先用它。
+
+- 供应商：DeepSeek / 硅基流动 / OpenAI，**请求地址固定为预设值**，不接受自定义 baseUrl（从根上消除 SSRF）
+- Key 用 AES-256-GCM 加密后存本机 `data/app.db`，接口只返回 `sk-****abcd` 这类掩码，明文不出服务端
+- 主密钥由 `BETTER_AUTH_SECRET` 派生：换掉它会让已存 Key 无法解密，设置页会标记 `user:invalid` 并要求重填
+- 顺序：**用户配置 → 环境变量 → 假 provider**；用户配置存在但不可用时直接报错，不会静默回退
+- 「测试连接」用当前表单值发一次最小请求，不消耗一次完整审阅
+- 每次修改只记审计元信息（供应商、模型、有没有换 key），不记 Key 本体
+
+![模型设置](docs/screenshots/settings.png)
 
 ## 技术栈
 
@@ -247,6 +262,8 @@ SQLite 没有 Row Level Security。这里的做法：
 ## 已知限制
 
 - 只收纯文本；PDF/Word 在路线图
+- 用户 Key 的加密只防「数据库文件单独泄露」：整机（`data/app.db` + `.env.local`）被拿走仍可解密
+- 换 `BETTER_AUTH_SECRET` 后，已保存的模型 Key 需要在设置页重填
 - 单机单进程写：SQLite 单写者，不支持多实例横向扩展
 - 2026-11 的模型行为：DeepSeek JSON 模式在解析失败时会返回「空白内容但 finish_reason=stop」，代码把它当失败重试，不当成「没有问题」
 - `thinking` 必须显式关闭，否则延迟和输出 token 都会涨

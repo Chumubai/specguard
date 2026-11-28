@@ -50,6 +50,14 @@ export function createFakeProvider(opts: { mode?: FakeMode } = {}): LlmProvider 
         outputTokens: issues.length * 60,
       };
     },
+
+    async ping() {
+      return {
+        ok: true,
+        latencyMs: 1,
+        message: `假 provider（${mode}）不会真的发起网络请求，仅用于离线验证`,
+      };
+    },
   };
 }
 

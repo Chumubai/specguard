@@ -12,6 +12,7 @@
  * 关掉这个窗口（或 Ctrl+C）就会把 dev:all 的进程树一起结束，避免端口残留。
  */
 import { spawn, spawnSync } from "node:child_process";
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -125,9 +126,17 @@ async function main() {
   }
 
   step("检查环境变量");
-  if (!fs.existsSync(path.join(ROOT, ".env.local"))) {
-    fs.copyFileSync(path.join(ROOT, ".env.example"), path.join(ROOT, ".env.local"));
-    warn("已从 .env.example 生成 .env.local（没填 DEEPSEEK_API_KEY 时用假 provider）");
+  const envFile = path.join(ROOT, ".env.local");
+  if (!fs.existsSync(envFile)) {
+    const template = fs.readFileSync(path.join(ROOT, ".env.example"), "utf8");
+    // 顺手写入随机 BETTER_AUTH_SECRET：它同时是 LLM Key 加密主密钥的派生源，
+    // 留空会退回源码里的开发默认值，等于没加密。
+    const secret = crypto.randomBytes(32).toString("base64");
+    const content = template.includes("BETTER_AUTH_SECRET=")
+      ? template.replace(/^BETTER_AUTH_SECRET=.*$/m, `BETTER_AUTH_SECRET=${secret}`)
+      : `${template}\nBETTER_AUTH_SECRET=${secret}\n`;
+    fs.writeFileSync(envFile, content, "utf8");
+    warn("已从 .env.example 生成 .env.local，并写入随机 BETTER_AUTH_SECRET");
   } else {
     ok(".env.local 已存在");
   }

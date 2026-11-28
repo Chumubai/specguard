@@ -12,6 +12,12 @@ export const updateIssueBodySchema = z.object({
   note: z.string().nullable().optional(),
 });
 
+export const llmSettingsBodySchema = z.object({
+  preset: z.string(),
+  model: z.string(),
+  apiKey: z.string().nullable().optional(),
+});
+
 export function parseOrThrow<T>(schema: z.ZodType<T>, raw: unknown, code = "invalid_body"): T {
   const result = schema.safeParse(raw);
   if (!result.success) {

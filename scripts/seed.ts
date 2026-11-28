@@ -59,7 +59,10 @@ async function main() {
   });
 
   startReview(db, userId, review.id, { model: "fake" });
-  const outcome = await runOneJob({ db, provider: createFakeProvider() });
+  const outcome = await runOneJob({
+    db,
+    getProvider: () => createFakeProvider(),
+  });
 
   console.log(`[seed] 审阅 ${review.id} 状态：${outcome.processed ? outcome.status : "未处理"}`);
   console.log("[seed] 打开 http://localhost:3000/reviews 查看");

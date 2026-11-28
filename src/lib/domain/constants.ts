@@ -51,6 +51,7 @@ export const JOB_ERROR_CODES = [
   "llm_upstream",
   "llm_auth",
   "llm_billing",
+  "llm_config",
   "llm_invalid_json",
   "internal",
 ] as const;
@@ -62,6 +63,7 @@ export const JOB_ERROR_LABELS: Record<JobErrorCode, string> = {
   llm_upstream: "模型服务异常",
   llm_auth: "API Key 无效",
   llm_billing: "账户余额不足",
+  llm_config: "模型配置不可用",
   llm_invalid_json: "模型返回格式错误",
   internal: "内部错误",
 };
@@ -79,6 +81,15 @@ export const EVENT_TYPES = [
   "drop_over_limit",
 ] as const;
 export type EventType = (typeof EVENT_TYPES)[number];
+
+/** 设置页的审计事件：只记「谁在什么时候改了什么」，不记 key 本体 */
+export const SETTINGS_EVENT_TYPES = [
+  "llm_settings_saved",
+  "llm_settings_cleared",
+  "llm_test_ok",
+  "llm_test_failed",
+] as const;
+export type SettingsEventType = (typeof SETTINGS_EVENT_TYPES)[number];
 
 /** 输入长度上限：与原方案的「超限拒绝，不静默截断」一致 */
 export const MAX_SOURCE_CHARS = 30_000;

@@ -24,7 +24,7 @@ describe("数据隔离（没有 RLS，靠仓储层 userId + 越权测试）", ()
         sourceText: SAMPLE_DOC,
       });
       startReview(t.db, alice.id, review.id, { model: "fake" });
-      await runOneJob({ db: t.db, provider: createFakeProvider() });
+      await runOneJob({ db: t.db, getProvider: () => createFakeProvider() });
 
       expect(() => getReviewDetail(t.db, bob.id, review.id)).toThrowError(ApiError);
       try {
@@ -51,7 +51,7 @@ describe("数据隔离（没有 RLS，靠仓储层 userId + 越权测试）", ()
         sourceText: SAMPLE_DOC,
       });
       startReview(t.db, alice.id, review.id, { model: "fake" });
-      await runOneJob({ db: t.db, provider: createFakeProvider() });
+      await runOneJob({ db: t.db, getProvider: () => createFakeProvider() });
 
       const detail = getReviewDetail(t.db, alice.id, review.id);
       const issueId = detail.issues[0].id;

@@ -20,11 +20,13 @@ SpecGuard：把产品需求文档提交后，用 LLM 找出「模糊 / 前后冲
 
 ## 三、当前状态
 
-P0 已实现并在本机跑通：`typecheck` / `lint` / `build` 全过、`pnpm test` 28 个用例全绿、`pnpm e2e` 2 条全过、HTTP 冒烟（注册→创建→worker→结果→导出）通过、截图见 `docs/screenshots/`。
+P0 已实现并在本机跑通：`typecheck` / `lint` / `build` 全过、`pnpm test` 46 个用例全绿、`pnpm e2e` 2 条全过、HTTP 冒烟（注册→创建→worker→结果→导出）通过、截图见 `docs/screenshots/`。
+
+模型设置（D19）也已落地：`/settings` 页、AES-256-GCM 加密入库、掩码返回、测试连接、按用户解析凭据。
 
 | 路径 | 内容 |
 | --- | --- |
-| `docs/decisions-specguard.md` | 决策记录，**开工必读**（D1–D17） |
+| `docs/decisions-specguard.md` | 决策记录，**开工必读**（D1–D19） |
 | `docs/design-specguard.md` | 设计方案：功能、技术栈、架构、数据模型、接口、AI 层、评测、排期 |
 | `docs/source-plan.txt` | 原始执行方案（从 docx 提取，只作背景） |
 | `src/lib/domain/` | 纯函数：切块、归一化映射、引用定位、去重 |
@@ -47,6 +49,8 @@ P0 已实现并在本机跑通：`typecheck` / `lint` / `build` 全过、`pnpm t
 | Vercel/Supabase 云部署 | 不公开上线，只留文档预案（D3） |
 | Prisma、Drizzle v1（beta） | 已锁 Drizzle 0.45.x（D4；理由见设计文档 §15 Q12） |
 | 自研密码哈希 / 自研 session | 已锁 better-auth（D8） |
+| 明文存储用户 LLM Key | 必须 AES-256-GCM 加密入库、接口只回掩码（D19） |
+| 接受前端传入模型 baseUrl | 只允许预设地址，避免 SSRF（D19） |
 | 在浏览器侧调用模型 API | 密钥会泄露；只在 worker / 服务端调用 |
 | P1 功能（PDF/DOCX 解析、问题编辑复查、版本对比） | 本期不做（D11），先做完整 P0 |
 | 为了「更好看」而换 UI 框架 | 已锁 Tailwind 4 + 手写原子组件（D16，不引 shadcn/Radix） |
@@ -94,6 +98,7 @@ pnpm typecheck && pnpm lint && pnpm build
 - 校验在接口层做一遍，前端提示只是体验；服务端不信任何前端限制。
 - 模型返回一律当不可信输入：`JSON.parse` → Zod → 引用定位 → 去重，四步缺一不可。
 - 中文注释、中文文案、英文变量名与提交信息。
+- 用户 LLM Key 只允许在 `src/lib/crypto/secrets.ts`（加解密）与 `src/lib/services/llm-settings.ts`（业务）里接触明文；其它文件拿到的一律是掩码或 `LlmProvider`，日志、导出、审计里不得出现 Key。
 - 不提交 `.env.local`、`data/app.db`、任何真实业务文档。
 
 ## 八、交付纪律

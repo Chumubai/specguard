@@ -1,7 +1,7 @@
 import { jsonFail, jsonOk } from "@/lib/http/errors";
 import { requireUser } from "@/lib/http/guards";
 import { getDb } from "@/lib/db/client";
-import { currentModelLabel } from "@/lib/llm";
+import { describeProvider } from "@/lib/llm";
 import { startReview } from "@/lib/services/reviews";
 
 export const runtime = "nodejs";
@@ -15,8 +15,12 @@ export async function POST(request: Request, { params }: Params) {
     const user = await requireUser(request);
     const { id } = await params;
 
-    const { job, duplicate } = startReview(getDb().db, user.id, id, {
-      model: currentModelLabel(),
+    const db = getDb().db;
+    // 入队时先记一个来源标签；worker 成功后会按实际 provider 覆盖
+    const descriptor = describeProvider(db, user.id).descriptor;
+
+    const { job, duplicate } = startReview(db, user.id, id, {
+      model: descriptor,
     });
 
     return jsonOk(

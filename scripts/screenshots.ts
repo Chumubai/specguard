@@ -44,6 +44,10 @@ async function main() {
     } else {
       console.warn("[shots] 没有审阅记录，先跑 pnpm db:seed");
     }
+
+    await page.goto(`${BASE}/settings`, { waitUntil: "networkidle" });
+    await page.screenshot({ path: path.join(OUT_DIR, "settings.png") });
+    console.log("[shots] settings.png");
   } finally {
     await context.close();
     await browser.close();
