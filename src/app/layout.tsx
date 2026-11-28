@@ -24,7 +24,7 @@ export default async function RootLayout({
           <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4">
             <Link href="/" className="flex items-baseline gap-2">
               <span className="text-base font-semibold tracking-tight">SpecGuard</span>
-              <span className="hidden text-xs text-stone-400 sm:inline">需求审阅工作台</span>
+              <span className="text-xs text-stone-400">需求审阅工作台</span>
             </Link>
 
             <nav className="flex items-center gap-4 text-sm text-stone-600">
@@ -42,7 +42,7 @@ export default async function RootLayout({
                   <Link href="/settings" className="hover:text-stone-900">
                     设置
                   </Link>
-                  <span className="hidden max-w-[14rem] truncate text-xs text-stone-400 sm:inline">
+                  <span className="max-w-[14rem] truncate text-xs text-stone-400">
                     {user.email}
                   </span>
                   <LogoutButton />

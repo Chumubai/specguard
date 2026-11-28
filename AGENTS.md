@@ -20,13 +20,13 @@ SpecGuard：把产品需求文档提交后，用 LLM 找出「模糊 / 前后冲
 
 ## 三、当前状态
 
-P0 已实现并在本机跑通：`typecheck` / `lint` / `build` 全过、`pnpm test` 81 个用例全绿、`pnpm e2e` 2 条全过、HTTP 冒烟（注册→创建→worker→结果→导出）通过、截图见 `docs/screenshots/`。
+P0 已实现并在本机跑通：`typecheck` / `lint` / `build` 全过、`pnpm test` 81 个用例全绿、`pnpm e2e` 2 条 × Chromium/Firefox 全过、HTTP 冒烟（注册→创建→worker→结果→导出）通过、截图见 `docs/screenshots/`。
 
 模型设置（D19）与每用户限流（D20）也已落地：`/settings` 页、AES-256-GCM 加密入库、掩码返回、测试连接、按用户解析凭据；新建任务侧滑动窗口限流。
 
 | 路径 | 内容 |
 | --- | --- |
-| `docs/decisions-specguard.md` | 决策记录，**开工必读**（D1–D20） |
+| `docs/decisions-specguard.md` | 决策记录，**开工必读**（D1–D21） |
 | `docs/design-specguard.md` | 设计方案：功能、技术栈、架构、数据模型、接口、AI 层、评测、排期 |
 | `docs/source-plan.txt` | 原始执行方案（从 docx 提取，只作背景） |
 | `src/lib/domain/` | 纯函数：切块、归一化映射、引用定位、去重 |
@@ -54,6 +54,7 @@ P0 已实现并在本机跑通：`typecheck` / `lint` / `build` 全过、`pnpm t
 | 在浏览器侧调用模型 API | 密钥会泄露；只在 worker / 服务端调用 |
 | P1 功能（PDF/DOCX 解析、问题编辑复查、版本对比） | 本期不做（D11），先做完整 P0 |
 | 为了「更好看」而换 UI 框架 | 已锁 Tailwind 4 + 手写原子组件（D16，不引 shadcn/Radix） |
+| 移动端适配 / 响应式断点 | 仅 Windows 桌面 1366×768 起，不做手机端（D21） |
 
 **允许的替换**：只有当你能量化说明「现有选择在某个具体指标上不达标」时，先提出来，再写进决策记录，再改代码。
 
@@ -80,7 +81,7 @@ pnpm worker         # 只起 worker；--once 处理一轮
 pnpm db:migrate     # better-auth 认证表 + drizzle 业务表
 pnpm db:seed        # 演示账号 demo@specguard.local / demo1234 + 一份已完成审阅
 pnpm test           # 单元 + 集成（全用 fake provider，不联网不花钱）
-pnpm e2e            # Playwright，需先起 worker
+pnpm e2e            # Playwright，需先起 worker；Chromium + Firefox @1366×768
 pnpm eval           # 真实模型评测（需要 DEEPSEEK_API_KEY）
 pnpm eval:fake      # 评测脚本自检
 pnpm shots          # 重新生成 README 截图（需 dev + worker 在跑）

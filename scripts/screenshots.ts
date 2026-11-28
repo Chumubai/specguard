@@ -16,7 +16,7 @@ async function main() {
   fs.mkdirSync(OUT_DIR, { recursive: true });
 
   const browser = await chromium.launch();
-  const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+  const context = await browser.newContext({ viewport: { width: 1_366, height: 768 } });
   const page = await context.newPage();
 
   try {

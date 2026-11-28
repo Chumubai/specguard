@@ -256,7 +256,7 @@ export function ReviewDetail({
         onStart={startReview}
       />
 
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-5">
         <section className="space-y-3">
           <header className="flex items-center justify-between">
             <h2 className="text-sm font-medium text-stone-700">问题清单</h2>

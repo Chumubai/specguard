@@ -39,8 +39,11 @@ pnpm dev:all
 | --- | --- | --- |
 | Node | ≥ 20 | 24.13 |
 | pnpm | ≥ 10 | 11.22 |
+| 系统 / 浏览器 | Windows 10/11 + Chrome 或 Edge；Firefox 也验证过 | Windows 11 + Chrome/Firefox |
+| 窗口 | ≥ 1366×768 桌面 | Playwright 在 1366×768 跑通 |
 
 不需要 Docker、不需要 Postgres、不需要任何云账号。首次 `pnpm install` 需要联网（数百 MB）。
+只在桌面浏览器验证过：**不做移动端适配，也不承诺手机能用**（D21）。
 
 ### 2. 用编辑器打开
 
@@ -225,7 +228,7 @@ tests/                单元 + 集成
 pnpm test      # 18 个文件 / 81 个用例
 ```
 
-CI（GitHub Actions）在每次 push / PR 跑 `typecheck → lint → test → build`，配置见 [.github/workflows/ci.yml](.github/workflows/ci.yml)；Playwright 不进 CI，避免每次下载浏览器。
+CI（GitHub Actions）在每次 push / PR 跑 `typecheck → lint → test → build`，配置见 [.github/workflows/ci.yml](.github/workflows/ci.yml)；Playwright 不进 CI，避免每次下载浏览器。本地 `pnpm e2e` 会跑 Chromium + Firefox，视口固定 1366×768。
 
 覆盖的关键点：
 
@@ -265,6 +268,7 @@ SQLite 没有 Row Level Security。这里的做法：
 
 ## 已知限制
 
+- 仅桌面：Windows 10/11，窗口 ≥ 1366×768；不做移动端，手机或窄窗口可能横向溢出
 - 只收纯文本；PDF/Word 在路线图
 - 用户 Key 的加密只防「数据库文件单独泄露」：整机（`data/app.db` + `.env.local`）被拿走仍可解密
 - 换 `BETTER_AUTH_SECRET` 后，已保存的模型 Key 需要在设置页重填

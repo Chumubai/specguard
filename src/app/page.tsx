@@ -23,7 +23,7 @@ export default function HomePage() {
         <p className="text-xs font-medium uppercase tracking-widest text-stone-400">
           需求评审前的自查
         </p>
-        <h1 className="max-w-3xl text-3xl font-semibold leading-snug tracking-tight sm:text-4xl">
+        <h1 className="max-w-3xl text-4xl font-semibold leading-snug tracking-tight">
           把需求文档里
           <span className="bg-amber-100 px-1">说不清、对不上、验收不了</span>
           的地方，挑出来给你看。
@@ -48,7 +48,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="grid gap-4 sm:grid-cols-3">
+      <section className="grid grid-cols-3 gap-4">
         {FEATURES.map((feature) => (
           <Card key={feature.title} className="space-y-2 p-5">
             <h2 className="text-sm font-medium text-stone-800">{feature.title}</h2>
@@ -82,7 +82,7 @@ export default function HomePage() {
 
       <section className="space-y-3 border-t border-stone-200 pt-8">
         <h2 className="text-sm font-medium text-stone-800">它是怎么工作的</h2>
-        <ol className="grid gap-2 text-sm text-stone-600 sm:grid-cols-2">
+        <ol className="grid grid-cols-2 gap-2 text-sm text-stone-600">
           <li className="rounded-md bg-white px-3 py-2 ring-1 ring-stone-200">
             1. 文本按空行切成段落，编号 B001、B002…
           </li>
