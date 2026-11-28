@@ -37,7 +37,7 @@ pnpm dev:all
 
 | 项 | 要求 | 本机实测 |
 | --- | --- | --- |
-| Node | ≥ 20 | 24.13 |
+| Node | ≥ 22.13（pnpm 11 的要求） | 24.13 |
 | pnpm | ≥ 10 | 11.22 |
 | 系统 / 浏览器 | Windows 10/11 + Chrome 或 Edge；Firefox 也验证过 | Windows 11 + Chrome/Firefox |
 | 窗口 | ≥ 1366×768 桌面 | Playwright 在 1366×768 跑通 |
